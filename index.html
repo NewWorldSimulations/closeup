@@ -21,6 +21,8 @@
           <p class="hint">Pass the device around. Everyone gets one guess per zoom level.</p>
           <ol id="player-list" class="player-list"></ol>
           <button id="btn-add-player" class="ghost">+ Add player</button>
+          <label class="check option"><input type="checkbox" id="use-soft-keys">
+            <span>On-screen keyboard <span class="muted">(keeps the phone's keyboard from covering the picture)</span></span></label>
         </div>
 
         <div class="card">
@@ -89,12 +91,13 @@
           </div>
 
           <div id="turn-panel" class="panel">
-            <div class="turn-name"><span id="turn-player"></span>, your guess</div>
+            <div class="turn-name"><span id="turn-player"></span><span class="turn-suffix">, your guess</span></div>
             <form id="guess-form" class="guess-form" autocomplete="off">
               <input id="guess-input" type="text" placeholder="What is it?" maxlength="60">
               <button type="submit" class="primary">Guess</button>
               <button type="button" id="btn-pass" class="ghost">Pass</button>
             </form>
+            <div id="soft-keyboard" class="soft-keyboard" aria-label="Keyboard"></div>
           </div>
 
           <div id="last-guess" class="last-guess invisible">
@@ -105,6 +108,7 @@
           <div id="round-over-panel" class="panel hidden">
             <h2 id="round-over-title"></h2>
             <p id="round-over-detail"></p>
+            <p id="round-scores" class="round-scores"></p>
             <button id="btn-next" class="primary big">Next picture</button>
           </div>
         </div>

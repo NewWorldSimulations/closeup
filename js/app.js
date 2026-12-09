@@ -92,6 +92,7 @@
       players: [...$('player-list').querySelectorAll('input')].map((i) => i.value.trim()),
       useDemo: $('use-demo').checked,
       usePhotos: $('use-photos').checked,
+      useSoftKeys: $('use-soft-keys').checked,
       rounds: Number($('rounds').value) || 6,
     }));
   }
@@ -219,6 +220,7 @@
     if (shown.roundIndex !== state.roundIndex) {
       shown = { roundIndex: state.roundIndex, stage: state.stage, phase: state.phase };
       hideBanner();
+      if (softKeys()) document.querySelector('main').scrollTop = 0; // picture back in view
       let picture;
       try {
         picture = await Pictures.get(round.pictureId);
@@ -281,7 +283,11 @@
       }
       const input = $('guess-input');
       input.value = '';
-      input.focus();
+      // With the on-screen keyboard we never focus the box: on a phone that
+      // would open the phone's own keyboard.
+      if (!softKeys()) input.focus();
+      // and keep the picture in view for every new turn
+      else document.querySelector('main').scrollTop = 0;
     }
 
     // Last wrong guess, with the "that counts" button
@@ -298,6 +304,7 @@
     if (roundOver) {
       const { winner, points: won } = state.result;
       const winning = state.guesses.find((g) => g.correct);
+      $('round-scores').textContent = state.players.map((p) => p.name + ': ' + p.score).join('  ·  ');
       $('round-over-title').textContent = winner === null
         ? 'Nobody got it!'
         : '🎉 ' + state.players[winner].name + ' got it!';
@@ -378,6 +385,72 @@
     hideBanner();
     showScreen('setup');
     refreshSetup();
+  }
+
+  // ---------- on-screen keyboard ----------
+  const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+  function softKeys() {
+    return document.body.classList.contains('soft-keys');
+  }
+
+  function applyKeyboardMode() {
+    const soft = $('use-soft-keys').checked;
+    document.body.classList.toggle('soft-keys', soft);
+    const input = $('guess-input');
+    input.readOnly = soft; // can't be typed into, so the phone keyboard never opens
+    input.inputMode = soft ? 'none' : 'text';
+  }
+
+  function buildSoftKeyboard() {
+    const board = $('soft-keyboard');
+    const key = (label, value, className = '') => {
+      const b = el('button', 'key ' + className, label);
+      b.type = 'button';
+      b.dataset.key = value;
+      return b;
+    };
+    KEY_ROWS.forEach((letters, i) => {
+      const row = el('div', 'kb-row');
+      for (const ch of letters) row.append(key(ch.toUpperCase(), ch));
+      if (i === KEY_ROWS.length - 1) {
+        const back = key('⌫', 'back', 'wide');
+        back.setAttribute('aria-label', 'Delete');
+        row.append(back);
+      }
+      board.append(row);
+    });
+    const bottom = el('div', 'kb-row');
+    bottom.append(key('Pass', 'pass', 'wide'), key('space', ' ', 'space'), key('Guess', 'enter', 'wide primary'));
+    board.append(bottom);
+    board.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-key]');
+      if (b) softKey(b.dataset.key);
+    });
+  }
+
+  function softKey(k) {
+    if (!state || state.phase !== 'guessing') return;
+    const input = $('guess-input');
+    if (k === 'back') input.value = input.value.slice(0, -1);
+    else if (k === 'enter') submitGuess();
+    else if (k === 'pass') dispatch({ type: 'pass' });
+    else if (k === ' ' && (input.value === '' || input.value.endsWith(' '))) return;
+    else if (input.value.length < input.maxLength) input.value += k;
+  }
+
+  // An empty guess does nothing (a nudge, not a pass), so nobody loses their
+  // turn by tapping Guess too early. Passing is its own button.
+  function submitGuess() {
+    const input = $('guess-input');
+    const text = input.value.trim();
+    if (text) {
+      dispatch({ type: 'guess', text });
+      return;
+    }
+    input.classList.remove('nudge');
+    void input.offsetWidth; // restart the animation
+    input.classList.add('nudge');
   }
 
   // ---------- photo library ----------
@@ -487,6 +560,14 @@
     $('use-demo').checked = settings.useDemo ?? true;
     $('use-photos').checked = settings.usePhotos ?? false;
     $('rounds').value = settings.rounds || 6;
+    // On by default on phones and tablets (touch is the main way to point).
+    $('use-soft-keys').checked = settings.useSoftKeys ?? matchMedia('(pointer: coarse)').matches;
+    buildSoftKeyboard();
+    applyKeyboardMode();
+    $('use-soft-keys').addEventListener('change', () => {
+      applyKeyboardMode();
+      saveSettings();
+    });
 
     $('btn-add-player').addEventListener('click', () => {
       addPlayerRow().focus();
@@ -505,8 +586,18 @@
 
     $('guess-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const text = $('guess-input').value.trim();
-      dispatch(text ? { type: 'guess', text } : { type: 'pass' });
+      submitGuess();
+    });
+    // A real keyboard still works when the on-screen one is showing
+    // (tablets with a keyboard, touchscreen laptops).
+    document.addEventListener('keydown', (e) => {
+      if (!softKeys() || !state || state.phase !== 'guessing') return;
+      if ($('screen-play').classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Enter') softKey('enter');
+      else if (e.key === 'Backspace') softKey('back');
+      else if (/^[a-z0-9' -]$/i.test(e.key)) softKey(e.key.toLowerCase());
+      else return;
+      e.preventDefault();
     });
     $('btn-pass').addEventListener('click', () => dispatch({ type: 'pass' }));
     $('btn-overrule').addEventListener('click', () => dispatch({ type: 'overrule' }));

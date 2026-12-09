@@ -15,6 +15,9 @@ Double-click `index.html` (Chrome or Edge). No install or server needed.
   picture.
 - A guess marked wrong that the group thinks is fine? Press **That counts ✓**.
 - A game in progress is saved; reopen the page and press *Resume last game*.
+- **On phones and tablets** the game uses its own on-screen keyboard, so the
+  device keyboard never pops up and covers the picture. Switch it off under
+  *Players → On-screen keyboard* if you prefer the normal keyboard.
 
 ## Code
 

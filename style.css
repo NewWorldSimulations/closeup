@@ -268,6 +268,83 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 }
 .banner { --tx: -50%; --ty: -50%; }
 
+.round-scores { color: var(--muted); font-size: 0.95rem; }
+.check.option { margin-top: 14px; align-items: flex-start; }
+.check.option input { margin-top: 3px; flex: none; }
+
+/* ---------- on-screen keyboard ---------- */
+.soft-keyboard { display: none; }
+body.soft-keys .soft-keyboard {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kb-row { display: flex; gap: 5px; justify-content: center; }
+.key {
+  /* ten keys fill the top row; shorter rows are centred like a real keyboard */
+  flex: 0 0 calc((100% - 45px) / 10);
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+.key.wide { flex: 1 1 0; font-size: 1rem; }
+.key.space { flex: 2.5 1 0; font-size: 0.9rem; color: var(--muted); }
+.key:active { background: var(--accent); color: var(--accent-ink); filter: none; }
+.key.primary:active { filter: brightness(0.85); }
+
+.guess-form input.nudge { animation: nudge 0.3s; border-color: var(--accent); }
+@keyframes nudge {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+body.soft-keys .guess-form button { display: none; } /* Guess and Pass live on the keyboard */
+body.soft-keys .guess-form input { caret-color: transparent; cursor: default; }
+
+/* Picture, guess box and keyboard all on one screen; scores and the guess
+   list are just below (scroll down). */
+body.soft-keys { height: 100vh; height: 100dvh; }
+body.soft-keys main { overflow-y: auto; }
+body.soft-keys #screen-play { height: 100%; }
+body.soft-keys .play-layout { display: block; height: 100%; }
+body.soft-keys .play-main { height: 100%; gap: 6px; }
+body.soft-keys .play-side { margin-top: 12px; }
+body.soft-keys .viewer-wrap { flex: 1 1 0; height: auto; min-height: 120px; }
+body.soft-keys .last-guess { order: 2; min-height: 24px; font-size: 0.9rem; }
+body.soft-keys #turn-panel { order: 3; padding: 10px; }
+body.soft-keys #round-over-panel { order: 4; }
+/* Name and guess box share one line to leave more room for the picture. */
+body.soft-keys #turn-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+body.soft-keys .turn-name {
+  font-size: 1.05rem;
+  margin: 0;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.soft-keys .turn-suffix { display: none; }
+body.soft-keys .soft-keyboard { grid-column: 1 / -1; width: 100%; max-width: 560px; justify-self: center; }
+body.soft-keys .topbar { padding-top: 6px; padding-bottom: 6px; }
+body.soft-keys .topbar h1 { font-size: 1.1rem; }
+body.soft-keys .topbar button { padding: 6px 12px; font-size: 0.9rem; }
+body.soft-keys main { padding-top: 8px; padding-bottom: 8px; }
+@media (max-height: 700px) {
+  body.soft-keys .key { height: 40px; }
+  body.soft-keys .soft-keyboard { gap: 5px; margin-top: 6px; }
+}
+
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 820px) {
   .topbar { padding: 10px 12px; }
@@ -278,7 +355,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
   /* minmax(0, …) lets the column shrink below its content's natural width */
   .play-layout { grid-template-columns: minmax(0, 1fr); height: auto; gap: 12px; }
   .play-main { gap: 8px; }
-  .viewer-wrap { flex: none; min-height: 0; height: min(58vh, calc(100vw - 24px)); }
+  body:not(.soft-keys) .viewer-wrap { flex: none; min-height: 0; height: min(58vh, calc(100vw - 24px)); }
   .status-row { gap: 10px; font-size: 0.9rem; }
   .zoom-dots .dot { width: 10px; height: 10px; }
   .panel { padding: 12px; }
