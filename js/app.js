@@ -423,10 +423,54 @@
     const bottom = el('div', 'kb-row');
     bottom.append(key('Pass', 'pass', 'wide'), key('space', ' ', 'space'), key('Guess', 'enter', 'wide primary'));
     board.append(bottom);
+
+    // Keys type on touch-down, not on click: a click only fires when the
+    // finger lifts, and the browser drops it if the finger slid a little or
+    // the next finger landed first, so fast typing lost letters. Guess and
+    // Pass still wait for the finger to lift on the key, so a stray touch
+    // can't end a turn.
+    const ACT_ON_RELEASE = new Set(['enter', 'pass']);
+    let repeatTimer = null;
+    const stopRepeat = () => { clearTimeout(repeatTimer); repeatTimer = null; };
+    const press = (b, on) => b.classList.toggle('pressed', on);
+
+    board.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button[data-key]');
+      if (!b || e.button > 0) return;
+      e.preventDefault(); // no focus change, text selection or long-press menu
+      press(b, true);
+      const k = b.dataset.key;
+      if (ACT_ON_RELEASE.has(k)) return;
+      softKey(k);
+      if (k === 'back') { // hold delete to keep deleting
+        stopRepeat();
+        const again = (delay) => { repeatTimer = setTimeout(() => { softKey('back'); again(70); }, delay); };
+        again(450);
+      }
+    });
+    const release = (e, cancelled) => {
+      const b = e.target.closest('button[data-key]');
+      if (!b) return;
+      press(b, false);
+      if (b.dataset.key === 'back') stopRepeat();
+      if (cancelled || !ACT_ON_RELEASE.has(b.dataset.key)) return;
+      // Touch pointers stay captured by the key they started on, so check
+      // the finger is still over it.
+      const over = document.elementFromPoint(e.clientX, e.clientY);
+      if (over && b.contains(over)) softKey(b.dataset.key);
+    };
+    board.addEventListener('pointerup', (e) => release(e, false));
+    board.addEventListener('pointercancel', (e) => release(e, true));
+    board.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') release(e, true);
+    }, true);
+    // Keys pressed with Enter/Space or a screen reader arrive as a click with
+    // no pointer press (detail 0); real taps were already handled above.
     board.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-key]');
-      if (b) softKey(b.dataset.key);
+      if (b && e.detail === 0) softKey(b.dataset.key);
     });
+    board.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   function softKey(k) {
