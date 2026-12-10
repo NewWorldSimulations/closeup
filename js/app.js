@@ -458,11 +458,12 @@
     board.append(popup);
     let popupKey = null;
     const MIN_LIT_MS = 90;
+    const effects = () => document.body.classList.contains('key-popups');
     const press = (b) => {
       clearTimeout(b.unlightTimer);
       b.litAt = performance.now();
       b.classList.add('pressed');
-      if (document.body.classList.contains('key-popups') && b.dataset.key.length === 1 && b.dataset.key !== ' ') {
+      if (effects() && b.dataset.key.length === 1 && b.dataset.key !== ' ') {
         const k = b.getBoundingClientRect();
         const kb = board.getBoundingClientRect();
         popup.textContent = b.textContent;
@@ -475,7 +476,7 @@
       if (navigator.vibrate) navigator.vibrate(8);
     };
     const unpress = (b) => {
-      const wait = Math.max(0, MIN_LIT_MS - (performance.now() - (b.litAt || 0)));
+      const wait = effects() ? Math.max(0, MIN_LIT_MS - (performance.now() - (b.litAt || 0))) : 0;
       clearTimeout(b.unlightTimer);
       b.unlightTimer = setTimeout(() => {
         b.classList.remove('pressed');
