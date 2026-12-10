@@ -271,6 +271,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .round-scores { color: var(--muted); font-size: 0.95rem; }
 .check.option { margin-top: 14px; align-items: flex-start; }
 .check.option input { margin-top: 3px; flex: none; }
+.check.sub-option { margin-top: 4px; padding-left: 28px; }
+.check.sub-option:has(input:disabled) { opacity: 0.5; cursor: default; }
 
 /* ---------- on-screen keyboard ---------- */
 .soft-keyboard { display: none; }
@@ -318,16 +320,44 @@ body.soft-keys .soft-keyboard {
   pointer-events: none;
   z-index: 5;
 }
-.key-popup.show { display: flex; }
+body.key-popups .key-popup.show { display: flex; }
 
-.guess-form input.nudge { animation: nudge 0.3s; border-color: var(--accent); }
+.guess-form input.nudge, .guess-display.nudge { animation: nudge 0.3s; border-color: var(--accent); }
 @keyframes nudge {
   25% { transform: translateX(-6px); }
   75% { transform: translateX(6px); }
 }
 
 body.soft-keys .guess-form button { display: none; } /* Guess and Pass live on the keyboard */
-body.soft-keys .guess-form input { caret-color: transparent; cursor: default; }
+/* The guess shows as plain text (see showGuess in app.js), styled like the box. */
+.guess-display { display: none; }
+body.soft-keys .guess-form input { display: none; }
+body.soft-keys .guess-display {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: #14151b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  line-height: 1.4;
+  cursor: default;
+}
+.guess-display .placeholder { color: var(--muted); }
+.guess-display .typed::after { /* a caret, so it still reads as a box to type in */
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+}
 
 /* Picture, guess box and keyboard all on one screen; scores and the guess
    list are just below (scroll down). */
