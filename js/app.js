@@ -93,6 +93,7 @@
       useDemo: $('use-demo').checked,
       usePhotos: $('use-photos').checked,
       useSoftKeys: $('use-soft-keys').checked,
+      keyPopup: $('use-key-popup').checked,
       rounds: Number($('rounds').value) || 6,
     }));
   }
@@ -283,6 +284,7 @@
       }
       const input = $('guess-input');
       input.value = '';
+      showGuess();
       // With the on-screen keyboard we never focus the box: on a phone that
       // would open the phone's own keyboard.
       if (!softKeys()) input.focus();
@@ -400,6 +402,20 @@
     const input = $('guess-input');
     input.readOnly = soft; // can't be typed into, so the phone keyboard never opens
     input.inputMode = soft ? 'none' : 'text';
+    $('use-key-popup').disabled = !soft;
+    document.body.classList.toggle('key-popups', soft && $('use-key-popup').checked);
+    showGuess();
+  }
+
+  // With the on-screen keyboard the guess is shown as plain text, not in the
+  // text box: some phone browsers only repaint a text box once the finger
+  // lifts, so letters seemed to wait for the release.
+  function showGuess() {
+    const box = $('guess-display');
+    const text = $('guess-input').value;
+    if (text) box.replaceChildren(el('span', 'typed', text));
+    else box.replaceChildren(el('span', 'placeholder', $('guess-input').placeholder));
+    box.scrollLeft = box.scrollWidth; // keep the end of a long guess in view
   }
 
   function buildSoftKeyboard() {
@@ -446,7 +462,7 @@
       clearTimeout(b.unlightTimer);
       b.litAt = performance.now();
       b.classList.add('pressed');
-      if (b.dataset.key.length === 1 && b.dataset.key !== ' ') {
+      if (document.body.classList.contains('key-popups') && b.dataset.key.length === 1 && b.dataset.key !== ' ') {
         const k = b.getBoundingClientRect();
         const kb = board.getBoundingClientRect();
         popup.textContent = b.textContent;
@@ -514,6 +530,7 @@
     else if (k === 'pass') dispatch({ type: 'pass' });
     else if (k === ' ' && (input.value === '' || input.value.endsWith(' '))) return;
     else if (input.value.length < input.maxLength) input.value += k;
+    showGuess();
   }
 
   // An empty guess does nothing (a nudge, not a pass), so nobody loses their
@@ -525,9 +542,11 @@
       dispatch({ type: 'guess', text });
       return;
     }
-    input.classList.remove('nudge');
-    void input.offsetWidth; // restart the animation
-    input.classList.add('nudge');
+    for (const box of [input, $('guess-display')]) {
+      box.classList.remove('nudge');
+      void box.offsetWidth; // restart the animation
+      box.classList.add('nudge');
+    }
   }
 
   // ---------- photo library ----------
@@ -639,12 +658,15 @@
     $('rounds').value = settings.rounds || 6;
     // On by default on phones and tablets (touch is the main way to point).
     $('use-soft-keys').checked = settings.useSoftKeys ?? matchMedia('(pointer: coarse)').matches;
+    $('use-key-popup').checked = settings.keyPopup ?? false;
     buildSoftKeyboard();
     applyKeyboardMode();
-    $('use-soft-keys').addEventListener('change', () => {
-      applyKeyboardMode();
-      saveSettings();
-    });
+    for (const id of ['use-soft-keys', 'use-key-popup']) {
+      $(id).addEventListener('change', () => {
+        applyKeyboardMode();
+        saveSettings();
+      });
+    }
 
     $('btn-add-player').addEventListener('click', () => {
       addPlayerRow().focus();

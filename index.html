@@ -23,6 +23,8 @@
           <button id="btn-add-player" class="ghost">+ Add player</button>
           <label class="check option"><input type="checkbox" id="use-soft-keys">
             <span>On-screen keyboard <span class="muted">(keeps the phone's keyboard from covering the picture)</span></span></label>
+          <label class="check option sub-option"><input type="checkbox" id="use-key-popup">
+            <span>Pop each letter up above the key <span class="muted">(like a phone keyboard)</span></span></label>
         </div>
 
         <div class="card">
@@ -94,6 +96,7 @@
             <div class="turn-name"><span id="turn-player"></span><span class="turn-suffix">, your guess</span></div>
             <form id="guess-form" class="guess-form" autocomplete="off">
               <input id="guess-input" type="text" placeholder="What is it?" maxlength="60">
+              <div id="guess-display" class="guess-display" aria-hidden="true"></div>
               <button type="submit" class="primary">Guess</button>
               <button type="button" id="btn-pass" class="ghost">Pass</button>
             </form>
