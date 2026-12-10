@@ -301,8 +301,14 @@ body.soft-keys .soft-keyboard {
 .key.wide { flex: 1 1 0; font-size: 1rem; }
 .key.space { flex: 2.5 1 0; font-size: 0.9rem; color: var(--muted); }
 .key:hover { filter: none; } /* stops a "stuck" highlight after a tap */
-.key.pressed, .key:active { background: var(--accent); color: var(--accent-ink); filter: none; }
-.key.primary.pressed, .key.primary:active { filter: brightness(0.85); }
+/* Plain press: a slight shade while the finger is down. With "Key press
+   effects" on, the key lights up orange instead. Uses the .pressed class,
+   not :active: phone browsers can leave :active on after the finger lifts. */
+.key:active { background: var(--panel-2); filter: none; }
+.key.pressed { background: #323646; }
+.key.primary:active { background: var(--accent); }
+.key.primary.pressed { background: var(--accent); filter: brightness(0.85); }
+body.key-popups .key.pressed { background: var(--accent); color: var(--accent-ink); }
 /* The letter shown above a pressed key, where the finger can't hide it. */
 .key-popup {
   position: absolute;
