@@ -282,6 +282,7 @@ body.soft-keys .soft-keyboard {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: none; /* taps on the keys never turn into scrolls or zooms */
+  position: relative; /* for the letter popup */
 }
 .kb-row { display: flex; gap: 5px; justify-content: center; }
 .key {
@@ -300,6 +301,24 @@ body.soft-keys .soft-keyboard {
 .key:hover { filter: none; } /* stops a "stuck" highlight after a tap */
 .key.pressed, .key:active { background: var(--accent); color: var(--accent-ink); filter: none; }
 .key.primary.pressed, .key.primary:active { filter: brightness(0.85); }
+/* The letter shown above a pressed key, where the finger can't hide it. */
+.key-popup {
+  position: absolute;
+  height: 56px;
+  margin-top: -62px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.8rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 5;
+}
+.key-popup.show { display: flex; }
 
 .guess-form input.nudge { animation: nudge 0.3s; border-color: var(--accent); }
 @keyframes nudge {

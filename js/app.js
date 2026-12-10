@@ -432,13 +432,46 @@
     const ACT_ON_RELEASE = new Set(['enter', 'pass']);
     let repeatTimer = null;
     const stopRepeat = () => { clearTimeout(repeatTimer); repeatTimer = null; };
-    const press = (b, on) => b.classList.toggle('pressed', on);
+
+    // Feedback a finger can feel and see, like a phone keyboard: the letter
+    // pops up above the key (the finger hides the key itself), the key stays
+    // lit long enough to notice on a quick tap, and Android phones give a
+    // tiny buzz.
+    const popup = el('div', 'key-popup');
+    popup.setAttribute('aria-hidden', 'true');
+    board.append(popup);
+    let popupKey = null;
+    const MIN_LIT_MS = 90;
+    const press = (b) => {
+      clearTimeout(b.unlightTimer);
+      b.litAt = performance.now();
+      b.classList.add('pressed');
+      if (b.dataset.key.length === 1 && b.dataset.key !== ' ') {
+        const k = b.getBoundingClientRect();
+        const kb = board.getBoundingClientRect();
+        popup.textContent = b.textContent;
+        popup.style.width = Math.round(k.width + 16) + 'px';
+        popup.style.left = Math.round(k.left - kb.left - 8) + 'px';
+        popup.style.top = Math.round(k.top - kb.top) + 'px';
+        popup.classList.add('show');
+        popupKey = b;
+      }
+      if (navigator.vibrate) navigator.vibrate(8);
+    };
+    const unpress = (b) => {
+      const wait = Math.max(0, MIN_LIT_MS - (performance.now() - (b.litAt || 0)));
+      clearTimeout(b.unlightTimer);
+      b.unlightTimer = setTimeout(() => {
+        b.classList.remove('pressed');
+        if (popupKey === b) { popup.classList.remove('show'); popupKey = null; }
+      }, wait);
+    };
 
     board.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('button[data-key]');
       if (!b || e.button > 0) return;
       e.preventDefault(); // no focus change, text selection or long-press menu
-      press(b, true);
+      press(b);
       const k = b.dataset.key;
       if (ACT_ON_RELEASE.has(k)) return;
       softKey(k);
@@ -451,7 +484,7 @@
     const release = (e, cancelled) => {
       const b = e.target.closest('button[data-key]');
       if (!b) return;
-      press(b, false);
+      unpress(b);
       if (b.dataset.key === 'back') stopRepeat();
       if (cancelled || !ACT_ON_RELEASE.has(b.dataset.key)) return;
       // Touch pointers stay captured by the key they started on, so check
